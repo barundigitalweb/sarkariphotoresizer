@@ -22,7 +22,7 @@ const docFaqs = [
   },
   {
     q: "What should I do if my mobile photo of the certificate has shadows or yellow tint?",
-    a: "You can toggle the 'Auto-Clean Background & Shadows' option in our tool, or use the integrated Crop tool to trim out bedsheets, tables, or dark edges, leaving only the clean white document area before generating the PDF."
+    a: "You can toggle the 'Enhance B&W Document (Remove Shadows)' option in our tool if scanning black-and-white text documents, or use the integrated Crop tool to trim out bedsheets, tables, or dark edges, leaving only the clean certificate area before generating the PDF."
   },
   {
     q: "Is this PDF accepted on SSC OTR, UPSC, and Railway RRB apply portals?",
@@ -40,7 +40,7 @@ const pageSchema = {
           "@type": "ListItem",
           "position": 1,
           "name": "Home",
-          "item": "https://sarkariphotoresizer.com"
+          "item": "https://sarkariphotoresizer.com/"
         },
         {
           "@type": "ListItem",
@@ -112,10 +112,8 @@ const pageSchema = {
   </section>
 
   <!-- Interactive Resizer Engine Section -->
-  <section class="max-w-4xl mx-auto px-4 -mt-5 sm:-mt-12 relative z-20 pb-10">
-    <div class="bg-white rounded-3xl shadow-2xl shadow-slate-950/20 border border-slate-200/80 overflow-hidden p-3.5 sm:p-8">
-      <ResizerEngine client:idle initialMode="document" />
-    </div>
+  <section id="tool" class="max-w-6xl mx-auto px-4 -mt-5 sm:-mt-12 relative z-20 mb-10 sm:mb-16">
+    <ResizerEngine client:idle initialMode="document" />
   </section>
 
   <!-- Government Portals Document Requirements Table -->
@@ -210,7 +208,7 @@ const pageSchema = {
           <span class="w-7 h-7 rounded-full bg-blue-500 text-white font-black text-xs flex items-center justify-center">2</span>
           <h3 class="font-bold text-sm text-white">Upload to Resizer</h3>
           <p class="text-xs text-slate-300 leading-relaxed">
-            Click &ldquo;Certificate (PDF)&rdquo; above, then drop your JPG or PNG image. The tool automatically sets the target to 100 KB – 300 KB.
+            Select &ldquo;Doc to PDF&rdquo; above, then drop your JPG, PNG photo, or existing PDF. The tool automatically sets the target to 100 KB – 300 KB.
           </p>
         </div>
 
@@ -218,7 +216,7 @@ const pageSchema = {
           <span class="w-7 h-7 rounded-full bg-blue-500 text-white font-black text-xs flex items-center justify-center">3</span>
           <h3 class="font-bold text-sm text-white">Crop Borders &amp; Shadows</h3>
           <p class="text-xs text-slate-300 leading-relaxed">
-            Click &ldquo;Crop Tool&rdquo; to slice out extra table borders. Use &ldquo;Auto-Clean Background&rdquo; to eliminate yellow shadows.
+            Click &ldquo;Crop Tool&rdquo; to slice out extra table borders. Toggle &ldquo;Enhance B&amp;W Document&rdquo; if you want to remove yellow shadows from black-and-white text scans.
           </p>
         </div>
 

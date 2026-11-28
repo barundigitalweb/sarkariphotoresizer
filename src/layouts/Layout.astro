@@ -6,12 +6,16 @@ interface Props {
   title?: string;
   description?: string;
   canonicalUrl?: string;
+  noindex?: boolean;
+  isToolPage?: boolean;
 }
 
 const {
   title = 'Sarkari Photo Resizer (20KB - 50KB) & Signature Resizer Online',
   description = 'Free online Sarkari Photo Resizer. Resize passport photo to 20KB-50KB and signature to 10KB-20KB with exact 3.5x4.5cm dimensions and Name-Date (DOP) for SSC, RRB & UPSC.',
-  canonicalUrl: propCanonicalUrl
+  canonicalUrl: propCanonicalUrl,
+  noindex = false,
+  isToolPage = true
 } = Astro.props;
 
 const siteUrl = 'https://sarkariphotoresizer.com';
@@ -22,68 +26,72 @@ const canonicalUrl = propCanonicalUrl
   ? (propCanonicalUrl.endsWith('/') ? propCanonicalUrl : `${propCanonicalUrl}/`)
   : `${siteUrl}${pathWithSlash}`;
 
+const organizationNode = {
+  '@type': 'Organization',
+  '@id': `${siteUrl}/#organization`,
+  'name': 'Sarkari Photo Resizer',
+  'url': `${siteUrl}/`,
+  'logo': `${siteUrl}/icon-512.png`,
+  'contactPoint': {
+    '@type': 'ContactPoint',
+    'email': 'support@sarkariphotoresizer.com',
+    'contactType': 'customer support'
+  }
+};
+
 const schemaData = {
   '@context': 'https://schema.org',
-  '@graph': [
-    {
-      '@type': 'WebApplication',
-      '@id': `${siteUrl}/#app`,
-      'name': 'Sarkari Photo & Signature Resizer',
-      'url': siteUrl,
-      'applicationCategory': 'UtilitiesApplication',
-      'operatingSystem': 'All (Web, Android, iOS, Windows, Mac)',
-      'browserRequirements': 'Requires JavaScript. Requires HTML5 Canvas.',
-      'offers': {
-        '@type': 'Offer',
-        'price': '0',
-        'priceCurrency': 'INR'
-      },
-      'description': description
-    },
-    {
-      '@type': 'Organization',
-      '@id': `${siteUrl}/#organization`,
-      'name': 'Sarkari Photo Resizer',
-      'url': siteUrl,
-      'logo': `${siteUrl}/favicon.svg`,
-      'contactPoint': {
-        '@type': 'ContactPoint',
-        'email': 'support@sarkariphotoresizer.com',
-        'contactType': 'customer support'
-      }
-    },
-    {
-      '@type': 'HowTo',
-      'name': 'How to Resize Photo and Signature for Government Exams (20KB - 50KB)',
-      'description': 'Step-by-step instructions to resize and compress passport photographs to 20KB-50KB and signatures to 10KB-20KB for SSC, UPSC, Railway RRB, and Banking exams online.',
-      'step': [
+  '@graph': isToolPage
+    ? [
         {
-          '@type': 'HowToStep',
-          'position': 1,
-          'name': 'Choose Target Exam or Custom Size',
-          'text': 'Select your target examination preset (SSC, Railway RRB, UPSC, Banking, NTA NEET/JEE, Police, or Custom) to automatically load official pixel and KB limits.'
+          '@type': 'WebApplication',
+          '@id': `${siteUrl}/#app`,
+          'name': 'Sarkari Photo & Signature Resizer',
+          'url': `${siteUrl}/`,
+          'applicationCategory': 'UtilitiesApplication',
+          'operatingSystem': 'All (Web, Android, iOS, Windows, Mac)',
+          'browserRequirements': 'Requires JavaScript. Requires HTML5 Canvas.',
+          'offers': {
+            '@type': 'Offer',
+            'price': '0',
+            'priceCurrency': 'INR'
+          },
+          'description': description
         },
+        organizationNode,
         {
-          '@type': 'HowToStep',
-          'position': 2,
-          'name': 'Upload Photo or Signature',
-          'text': 'Upload your image directly from your smartphone, tablet, or desktop computer. The file is processed 100% locally in your browser memory.'
-        },
-        {
-          '@type': 'HowToStep',
-          'position': 3,
-          'name': 'Adjust Dimensions, Zoom, Rotation or DOP',
-          'text': 'Use the built-in 90-degree rotation tool, zoom slider, or check Add Name & Date of Photo (DOP) to overlay the candidate name and photo capture date.'
-        },
-        {
-          '@type': 'HowToStep',
-          'position': 4,
-          'name': 'Download Verified JPG File',
-          'text': 'Click Download to instantly save your compliant JPG file, locked securely inside the official KB boundary ready for online portal submission.'
+          '@type': 'HowTo',
+          'name': 'How to Resize Photo and Signature for Government Exams (20KB - 50KB)',
+          'description': 'Step-by-step instructions to resize and compress passport photographs to 20KB-50KB and signatures to 10KB-20KB for SSC, UPSC, Railway RRB, and Banking exams online.',
+          'step': [
+            {
+              '@type': 'HowToStep',
+              'position': 1,
+              'name': 'Choose Target Exam or Custom Size',
+              'text': 'Select your target examination preset (SSC, Railway RRB, UPSC, Banking, NTA NEET/JEE, Police, or Custom) to automatically load official pixel and KB limits.'
+            },
+            {
+              '@type': 'HowToStep',
+              'position': 2,
+              'name': 'Upload Photo or Signature',
+              'text': 'Upload your image directly from your smartphone, tablet, or computer. The file is processed 100% locally in your browser memory.'
+            },
+            {
+              '@type': 'HowToStep',
+              'position': 3,
+              'name': 'Adjust Dimensions, Zoom, Rotation or DOP',
+              'text': 'Use the built-in 90-degree rotation tool, zoom slider, or check Add Name & Date of Photo (DOP) to overlay the candidate name and photo capture date.'
+            },
+            {
+              '@type': 'HowToStep',
+              'position': 4,
+              'name': 'Download Verified JPG File',
+              'text': 'Click Download to instantly save your compliant JPG file, locked securely inside the official KB boundary ready for online portal submission.'
+            }
+          ]
         }
       ]
-    }
-  ]
+    : [organizationNode]
 };
 ---
 <!doctype html>
@@ -91,9 +99,11 @@ const schemaData = {
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/site.webmanifest" />
-    <link rel="canonical" href={canonicalUrl} />
+    {!noindex && <link rel="canonical" href={canonicalUrl} />}
 
     <!-- Non-blocking Google Analytics GA4 with requestIdleCallback -->
     <script is:inline>
@@ -123,7 +133,7 @@ const schemaData = {
     <meta name="description" content={description} />
     <meta name="keywords" content="sarkari photo resizer, photo resizer 20kb to 50kb, signature resizer 10 to 20 kb, ssc photo resizer, ssc signature resize, name and date of photo maker, dop photo resizer, railway rrb photo size, up police photo signature resizer, nta neet photo resizer, photo compressor for govt exam" />
     <meta name="author" content="SarkariPhotoResizer.com" />
-    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+    <meta name="robots" content={noindex ? 'noindex, nofollow' : 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1'} />
     <meta name="theme-color" content="#1d4ed8" />
 
     <!-- Open Graph / Facebook -->

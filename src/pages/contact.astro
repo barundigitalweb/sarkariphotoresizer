@@ -2,13 +2,13 @@
 import Layout from '../layouts/Layout.astro';
 ---
 
-<Layout title="Contact Us | SarkariPhotoResizer.com" description="Get in touch with the SarkariPhotoResizer.com team for support, feature suggestions, or feedback.">
+<Layout title="Contact Us | SarkariPhotoResizer.com" description="Get in touch with the SarkariPhotoResizer.com team for support, feature suggestions, or feedback." isToolPage={false}>
   <div class="max-w-4xl mx-auto px-4 py-12 space-y-8">
     <div class="text-center space-y-2">
       <span class="text-xs font-black text-blue-600 uppercase tracking-wider">Support &amp; Feedback</span>
       <h1 class="text-3xl sm:text-4xl font-black text-slate-900 tracking-tight">Contact Our Team</h1>
       <p class="text-xs sm:text-sm text-slate-600 max-w-md mx-auto">
-        Have feedback, questions about exam specifications, or want to report an issue? We're here to help.
+        Have feedback, questions about exam specifications, or want to report an issue? Email us directly or compose your message below.
       </p>
     </div>
 
@@ -37,12 +37,13 @@ import Layout from '../layouts/Layout.astro';
       </a>
       <!--/email_off-->
 
-      <!-- Contact Form -->
-      <form class="space-y-4 pt-4 border-t border-slate-100" onsubmit="event.preventDefault(); alert('Thank you! Your feedback has been received. Our support team will review it shortly.');">
+      <!-- Honest Email Draft Composer Form -->
+      <form id="contact-composer-form" class="space-y-4 pt-4 border-t border-slate-100">
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">Your Full Name</label>
+            <label for="contact-name" class="block text-xs font-bold text-slate-700 mb-1">Your Full Name</label>
             <input
+              id="contact-name"
               type="text"
               required
               placeholder="e.g. Rahul Sharma"
@@ -50,8 +51,9 @@ import Layout from '../layouts/Layout.astro';
             />
           </div>
           <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">Your Email Address</label>
+            <label for="contact-email" class="block text-xs font-bold text-slate-700 mb-1">Your Email Address</label>
             <input
+              id="contact-email"
               type="email"
               required
               placeholder="e.g. rahul@example.com"
@@ -61,8 +63,9 @@ import Layout from '../layouts/Layout.astro';
         </div>
 
         <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">Subject</label>
+          <label for="contact-subject" class="block text-xs font-bold text-slate-700 mb-1">Subject</label>
           <input
+            id="contact-subject"
             type="text"
             required
             placeholder="e.g. Suggest a new exam preset / Question about photo specifications"
@@ -71,8 +74,9 @@ import Layout from '../layouts/Layout.astro';
         </div>
 
         <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">Message</label>
+          <label for="contact-message" class="block text-xs font-bold text-slate-700 mb-1">Message</label>
           <textarea
+            id="contact-message"
             rows="4"
             required
             placeholder="Type your message or inquiry here..."
@@ -84,15 +88,81 @@ import Layout from '../layouts/Layout.astro';
           type="submit"
           class="w-full bg-blue-600 hover:bg-blue-700 text-white font-black text-sm py-3 px-6 rounded-xl shadow-md transition-all cursor-pointer"
         >
-          Send Message
+          Compose &amp; Send via Email App
         </button>
+
+        <!-- Actionable status panel with direct email / copy fallback -->
+        <div id="contact-composer-status" class="hidden p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-950 space-y-2.5">
+          <p class="font-bold">
+            Your email draft is ready! If your email app did not open automatically, click below to open it or copy your message and send it from Gmail/Outlook:
+          </p>
+          <div class="flex flex-wrap gap-2">
+            <a
+              id="contact-mailto-fallback"
+              href="mailto:support@sarkariphotoresizer.com"
+              class="inline-flex items-center px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold transition-colors"
+            >
+              Open Email App
+            </a>
+            <button
+              id="contact-copy-btn"
+              type="button"
+              class="inline-flex items-center px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-50 text-slate-800 font-bold cursor-pointer transition-colors"
+            >
+              Copy Email &amp; Message
+            </button>
+          </div>
+          <p id="contact-copy-feedback" class="hidden text-[11px] font-bold text-emerald-700">
+            Copied to clipboard! Paste it into a new email to support@sarkariphotoresizer.com.
+          </p>
+        </div>
 
         <p class="text-[11px] text-center text-slate-500 pt-1">
           <!--email_off-->
-          Direct email: <a href="mailto:support@sarkariphotoresizer.com" class="text-blue-600 font-bold hover:underline">support@sarkariphotoresizer.com</a>
+          Opens your device email client pre-filled to <a href="mailto:support@sarkariphotoresizer.com" class="text-blue-600 font-bold hover:underline">support@sarkariphotoresizer.com</a>
           <!--/email_off-->
         </p>
       </form>
     </div>
   </div>
 </Layout>
+
+<script is:inline>
+  (function () {
+    const form = document.getElementById('contact-composer-form');
+    const statusBox = document.getElementById('contact-composer-status');
+    const mailtoFallback = document.getElementById('contact-mailto-fallback');
+    const copyBtn = document.getElementById('contact-copy-btn');
+    const copyFeedback = document.getElementById('contact-copy-feedback');
+    if (!form || !statusBox || !mailtoFallback || !copyBtn) return;
+
+    let formattedText = '';
+
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      const name = document.getElementById('contact-name').value.trim();
+      const email = document.getElementById('contact-email').value.trim();
+      const subject = document.getElementById('contact-subject').value.trim();
+      const message = document.getElementById('contact-message').value.trim();
+
+      const body = `Name: ${name}\nReply Email: ${email}\n\n${message}`;
+      formattedText = `To: support@sarkariphotoresizer.com\nSubject: ${subject}\n\n${body}`;
+
+      const mailtoHref = `mailto:support@sarkariphotoresizer.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+      mailtoFallback.setAttribute('href', mailtoHref);
+      statusBox.classList.remove('hidden');
+      if (copyFeedback) copyFeedback.classList.add('hidden');
+
+      window.location.href = mailtoHref;
+    });
+
+    copyBtn.addEventListener('click', async function () {
+      try {
+        await navigator.clipboard.writeText(formattedText || 'support@sarkariphotoresizer.com');
+        if (copyFeedback) copyFeedback.classList.remove('hidden');
+      } catch {
+        // Fallback if clipboard blocked
+      }
+    });
+  })();
+</script>

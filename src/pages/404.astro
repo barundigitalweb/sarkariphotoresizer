@@ -1,0 +1,71 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { ArrowRight, Home, Image as ImageIcon, PenTool, FileText } from 'lucide-react';
+---
+
+<Layout
+  title="Page Not Found (404) | SarkariPhotoResizer.com"
+  description="The page you are looking for could not be found. Use our free Sarkari Photo, Signature, or Certificate PDF Resizer tools."
+  noindex={true}
+  isToolPage={false}
+>
+  <div class="max-w-3xl mx-auto px-4 py-16 sm:py-24 text-center space-y-6">
+    <div class="inline-flex items-center justify-center w-20 h-20 rounded-3xl bg-blue-50 border border-blue-200 text-blue-700 font-black text-3xl shadow-sm">
+      404
+    </div>
+
+    <div class="space-y-2">
+      <h1 class="text-2xl sm:text-4xl font-black text-slate-900 tracking-tight">
+        Page Not Found
+      </h1>
+      <p class="text-sm text-slate-600 max-w-md mx-auto">
+        The link you opened does not exist or may have moved. Jump straight to any of our free government exam resizer tools below:
+      </p>
+    </div>
+
+    <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
+      <a
+        href="/"
+        class="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-black text-sm px-6 py-3 rounded-xl shadow-md transition-all"
+      >
+        <Home className="w-4 h-4" />
+        <span>Go to Resizer Homepage</span>
+      </a>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-6 text-left">
+      <a
+        href="/ssc-photo-resizer/"
+        class="p-4 rounded-2xl bg-white border border-slate-200 hover:border-blue-400 shadow-2xs transition-all group"
+      >
+        <div class="flex items-center justify-between text-blue-600 font-bold text-xs mb-1">
+          <span class="inline-flex items-center gap-1"><ImageIcon className="w-3.5 h-3.5" /> Photo (20-50 KB)</span>
+          <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+        </div>
+        <div class="font-black text-slate-900 text-sm">SSC Photo Resizer</div>
+      </a>
+
+      <a
+        href="/signature-resizer/"
+        class="p-4 rounded-2xl bg-white border border-slate-200 hover:border-emerald-400 shadow-2xs transition-all group"
+      >
+        <div class="flex items-center justify-between text-emerald-700 font-bold text-xs mb-1">
+          <span class="inline-flex items-center gap-1"><PenTool className="w-3.5 h-3.5" /> Sign (10-20 KB)</span>
+          <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+        </div>
+        <div class="font-black text-slate-900 text-sm">Signature Resizer</div>
+      </a>
+
+      <a
+        href="/document-pdf-resizer/"
+        class="p-4 rounded-2xl bg-white border border-slate-200 hover:border-teal-400 shadow-2xs transition-all group"
+      >
+        <div class="flex items-center justify-between text-teal-700 font-bold text-xs mb-1">
+          <span class="inline-flex items-center gap-1"><FileText className="w-3.5 h-3.5" /> PDF (100-300 KB)</span>
+          <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+        </div>
+        <div class="font-black text-slate-900 text-sm">Doc to PDF Resizer</div>
+      </a>
+    </div>
+  </div>
+</Layout>

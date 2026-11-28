@@ -1,38 +1,112 @@
 ---
+const currentYear = new Date().getFullYear();
 ---
 <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-xs">
-  <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
+  <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-2">
     <!-- Brand Logo -->
-    <a href="/" aria-label="Sarkari Photo Resizer Homepage" class="flex items-center gap-2.5 group">
-      <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-blue-700 via-indigo-600 to-blue-500 text-white flex items-center justify-center font-black text-xl shadow-md shadow-blue-500/20 group-hover:scale-105 transition-transform" aria-hidden="true">
+    <a href="/" aria-label="Sarkari Photo Resizer Homepage" class="flex items-center gap-2 sm:gap-2.5 group min-w-0">
+      <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-tr from-blue-700 via-indigo-600 to-blue-500 text-white flex items-center justify-center font-black text-lg sm:text-xl shadow-md shadow-blue-500/20 group-hover:scale-105 transition-transform shrink-0" aria-hidden="true">
         <span>⚡</span>
       </div>
-      <div>
+      <div class="min-w-0">
         <div class="flex items-center gap-1.5">
-          <span class="text-lg sm:text-xl font-black text-slate-900 tracking-tight">Sarkari<span class="text-blue-600">Photo</span>Resizer</span>
-          <span class="bg-blue-100 text-blue-800 text-[10px] font-black px-1.5 py-0.5 rounded uppercase">2026</span>
+          <span class="text-base sm:text-xl font-black text-slate-900 tracking-tight truncate">Sarkari<span class="text-blue-600">Photo</span>Resizer</span>
+          <span class="bg-blue-100 text-blue-800 text-[10px] font-black px-1.5 py-0.5 rounded uppercase shrink-0">{currentYear}</span>
         </div>
-        <p class="text-[10px] text-slate-600 font-medium hidden sm:block">Free 20KB-50KB Photo &amp; Signature Resizer for Govt Exams</p>
+        <p class="text-[10px] text-slate-600 font-medium hidden sm:block">Free 20KB-50KB Photo, Signature &amp; PDF Resizer</p>
       </div>
     </a>
 
-    <!-- Nav Links -->
-    <nav aria-label="Main Navigation" class="flex items-center gap-1 sm:gap-2 text-xs sm:text-sm font-bold text-slate-700">
-      <a href="/ssc-photo-resizer/" class="px-2.5 py-1.5 rounded-lg hover:bg-slate-100 hover:text-blue-600 transition-colors hidden sm:inline-block">
-        SSC
+    <!-- Nav Links & Mobile Menu Toggle -->
+    <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+      <nav aria-label="Main Navigation" class="flex items-center gap-1 sm:gap-1.5 text-xs sm:text-sm font-bold text-slate-700">
+        <a href="/ssc-photo-resizer/" class="px-2.5 py-1.5 rounded-lg hover:bg-slate-100 hover:text-blue-600 transition-colors hidden sm:inline-block">
+          SSC
+        </a>
+        <a href="/upsc-photo-resizer/" class="px-2.5 py-1.5 rounded-lg hover:bg-slate-100 hover:text-blue-600 transition-colors hidden md:inline-block">
+          UPSC
+        </a>
+        <a href="/railway-photo-resizer/" class="px-2.5 py-1.5 rounded-lg hover:bg-slate-100 hover:text-blue-600 transition-colors hidden lg:inline-block">
+          Railway
+        </a>
+        <a href="/signature-resizer/" class="px-2.5 py-1.5 rounded-lg hover:bg-slate-100 hover:text-emerald-700 transition-colors hidden sm:inline-block">
+          Signature
+        </a>
+        <a href="/document-pdf-resizer/" class="px-2.5 py-1.5 rounded-lg hover:bg-slate-100 hover:text-teal-700 transition-colors hidden md:inline-block">
+          Doc to PDF
+        </a>
+        <a href="/#tool" class="px-2.5 sm:px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-black text-xs sm:text-sm shadow-sm transition-all whitespace-nowrap">
+          Resize Tool
+        </a>
+      </nav>
+
+      <!-- Mobile Hamburger Menu Button -->
+      <button
+        id="mobile-menu-toggle"
+        type="button"
+        aria-label="Open exam tools menu"
+        aria-expanded="false"
+        aria-controls="mobile-nav-menu"
+        class="lg:hidden inline-flex items-center justify-center w-9 h-9 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 cursor-pointer"
+      >
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Responsive Mobile/Tablet Navigation Drawer -->
+  <div id="mobile-nav-menu" class="hidden lg:hidden border-t border-slate-200 bg-white px-4 py-3 shadow-lg">
+    <nav aria-label="Mobile Navigation" class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs font-bold">
+      <a href="/" class="p-2.5 rounded-xl bg-blue-50 text-blue-800 border border-blue-200 hover:bg-blue-100 transition-colors">
+        📷 All Exam Resizer
       </a>
-      <a href="/upsc-photo-resizer/" class="px-2.5 py-1.5 rounded-lg hover:bg-slate-100 hover:text-blue-600 transition-colors hidden md:inline-block">
-        UPSC
+      <a href="/ssc-photo-resizer/" class="p-2.5 rounded-xl bg-slate-50 text-slate-800 border border-slate-200 hover:border-blue-300 transition-colors">
+        ⚡ SSC Photo (20-50K)
       </a>
-      <a href="/railway-photo-resizer/" class="px-2.5 py-1.5 rounded-lg hover:bg-slate-100 hover:text-blue-600 transition-colors hidden lg:inline-block">
-        Railway
+      <a href="/upsc-photo-resizer/" class="p-2.5 rounded-xl bg-slate-50 text-slate-800 border border-slate-200 hover:border-blue-300 transition-colors">
+        🏛️ UPSC Name &amp; DOP
       </a>
-      <a href="/signature-resizer/" class="px-2.5 py-1.5 rounded-lg hover:bg-slate-100 hover:text-emerald-700 transition-colors hidden sm:inline-block">
-        Signature
+      <a href="/railway-photo-resizer/" class="p-2.5 rounded-xl bg-slate-50 text-slate-800 border border-slate-200 hover:border-blue-300 transition-colors">
+        🚆 Railway RRB (30-70K)
       </a>
-      <a href="/#tool" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-black text-xs sm:text-sm shadow-sm transition-all">
-        Resize Tool
+      <a href="/signature-resizer/" class="p-2.5 rounded-xl bg-slate-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-50 transition-colors">
+        ✍️ Signature (10-20K)
+      </a>
+      <a href="/document-pdf-resizer/" class="p-2.5 rounded-xl bg-slate-50 text-teal-800 border border-teal-200 hover:bg-teal-50 transition-colors">
+        📄 Doc to PDF (100-300K)
       </a>
     </nav>
   </div>
 </header>
+
+<script is:inline>
+  (function () {
+    const btn = document.getElementById('mobile-menu-toggle');
+    const menu = document.getElementById('mobile-nav-menu');
+    if (!btn || !menu) return;
+
+    const toggle = (forceOpen) => {
+      const isHidden = menu.classList.contains('hidden');
+      const nextOpen = typeof forceOpen === 'boolean' ? forceOpen : isHidden;
+      menu.classList.toggle('hidden', !nextOpen);
+      btn.setAttribute('aria-expanded', String(nextOpen));
+    };
+
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      toggle();
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') toggle(false);
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!menu.classList.contains('hidden') && !menu.contains(e.target) && !btn.contains(e.target)) {
+        toggle(false);
+      }
+    });
+  })();
+</script>

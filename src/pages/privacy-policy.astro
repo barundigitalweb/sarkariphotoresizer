@@ -2,12 +2,12 @@
 import Layout from '../layouts/Layout.astro';
 ---
 
-<Layout title="Privacy Policy | SarkariPhotoResizer.com" description="Privacy Policy of SarkariPhotoResizer.com. Explains our 100% on-device client-side image processing and Google AdSense compliance.">
+<Layout title="Privacy Policy | SarkariPhotoResizer.com" description="Privacy Policy of SarkariPhotoResizer.com. Explains our 100% on-device client-side image processing, Google Analytics, and AdSense compliance." isToolPage={false}>
   <div class="max-w-4xl mx-auto px-4 py-12 space-y-8">
     <div class="text-center space-y-2">
       <span class="text-xs font-black text-blue-600 uppercase tracking-wider">Legal &amp; Data Protection</span>
       <h1 class="text-3xl sm:text-4xl font-black text-slate-900 tracking-tight">Privacy Policy</h1>
-      <p class="text-xs sm:text-sm text-slate-500">Last updated: November 1, 2026</p>
+      <p class="text-xs sm:text-sm text-slate-500">Last updated: November 28, 2026</p>
     </div>
 
     <div class="bg-white rounded-3xl p-6 sm:p-10 shadow-sm border border-slate-200/80 prose prose-slate max-w-none text-xs sm:text-sm leading-relaxed space-y-6">
@@ -31,9 +31,12 @@ import Layout from '../layouts/Layout.astro';
       </section>
 
       <section class="space-y-3 border-t border-slate-100 pt-6">
-        <h2 class="text-base sm:text-lg font-bold text-slate-900">3. Log Files &amp; Standard Analytics</h2>
+        <h2 class="text-base sm:text-lg font-bold text-slate-900">3. Analytics &amp; Log Files (Google Analytics 4)</h2>
         <p class="text-slate-600">
-          Like most standard websites, SarkariPhotoResizer.com uses standard server log files and privacy-focused web analytics to monitor overall site performance and uptime. Information logged includes internet protocol (IP) addresses, browser type, internet service provider (ISP), referring/exit pages, date/time stamps, and basic interaction metrics. None of this information is linked to any personally identifiable information.
+          Like most standard websites, SarkariPhotoResizer.com uses Cloudflare edge logs and <strong>Google Analytics 4 (GA4)</strong> to monitor aggregate traffic, page speed, and overall site reliability. Google Analytics may set first-party cookies (such as <code class="text-xs bg-slate-100 px-1 py-0.5 rounded">_ga</code>) to understand anonymized usage trends such as device type, browser, approximate region, and page views. None of your uploaded images, signatures, or form inputs are ever shared with Google Analytics.
+        </p>
+        <p class="text-slate-600">
+          You can opt out of Google Analytics tracking at any time by installing the official <a href="https://tools.google.com/dlpage/gaoptout" target="_blank" rel="noopener noreferrer" class="text-blue-600 underline">Google Analytics Opt-out Browser Add-on</a>.
         </p>
       </section>
 

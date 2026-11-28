@@ -14,14 +14,15 @@ export interface ProcessImageOptions {
   photoDate?: string;
   cleanSignatureBackground?: boolean;
   rotation?: number; // 0, 90, 180, 270
-  zoom?: number; // 1.0 to 2.5
+  zoom?: number; // 0.5 to 2.5
   panX?: number; // horizontal offset in px
   panY?: number; // vertical offset in px
 }
 
 export interface ProcessImageResult {
   blob: Blob;
-  dataUrl: string;
+  dataUrl: string; // Downloadable URL (JPEG or PDF)
+  previewUrl: string; // Always an image/jpeg URL safe for <img> preview
   width: number;
   height: number;
   sizeBytes: number;
@@ -48,20 +49,19 @@ export function loadImageFromFile(file: File): Promise<HTMLImageElement> {
 }
 
 /**
- * Clean signature using block-based adaptive thresholding.
+ * Clean signature/thumb/scan using block-based adaptive thresholding.
  * Eliminates smartphone shadows, yellow/grey paper tint, and boosts faint blue/black ink
- * to crisp high-contrast black on 100% pure white paper.
+ * to crisp dark ink on 100% pure white paper.
  */
 function applySignatureAdaptiveThreshold(ctx: CanvasRenderingContext2D, width: number, height: number) {
   const imgData = ctx.getImageData(0, 0, width, height);
   const data = imgData.data;
 
-  // Block size for background estimation (around 1/8th of smallest dimension)
+  // Block size for background estimation (around 1/6th of smallest dimension)
   const blockSize = Math.max(16, Math.min(64, Math.round(Math.min(width, height) / 6)));
   const blocksX = Math.ceil(width / blockSize);
   const blocksY = Math.ceil(height / blockSize);
 
-  // 1. Calculate average luminance per block to map the local paper brightness
   const blockAvg = new Float32Array(blocksX * blocksY);
   const blockCount = new Int32Array(blocksX * blocksY);
 
@@ -78,14 +78,9 @@ function applySignatureAdaptiveThreshold(ctx: CanvasRenderingContext2D, width: n
   }
 
   for (let b = 0; b < blockAvg.length; b++) {
-    if (blockCount[b] > 0) {
-      blockAvg[b] /= blockCount[b];
-    } else {
-      blockAvg[b] = 240;
-    }
+    blockAvg[b] = blockCount[b] > 0 ? blockAvg[b] / blockCount[b] : 240;
   }
 
-  // 2. Classify each pixel against its local background
   for (let y = 0; y < height; y++) {
     const by = Math.min(blocksY - 1, Math.floor(y / blockSize));
     for (let x = 0; x < width; x++) {
@@ -94,15 +89,12 @@ function applySignatureAdaptiveThreshold(ctx: CanvasRenderingContext2D, width: n
       const i = (y * width + x) * 4;
       const lum = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
 
-      // If significantly darker than the local paper background
       if (lum < localBg - 15 && lum < 210) {
-        // High-contrast ink: dark crisp lines
         const factor = Math.max(0, Math.min(1, lum / Math.max(1, localBg - 15)));
         data[i] = Math.round(factor * 25);
         data[i + 1] = Math.round(factor * 25);
         data[i + 2] = Math.round(factor * 30);
       } else {
-        // Pure white background
         data[i] = 255;
         data[i + 1] = 255;
         data[i + 2] = 255;
@@ -128,11 +120,9 @@ function drawDopFooter(
 
   const footerY = height - footerHeight;
 
-  // 1. Draw solid white background strip
   ctx.fillStyle = '#FFFFFF';
   ctx.fillRect(0, footerY, width, footerHeight);
 
-  // 2. Draw crisp separating border line above banner
   ctx.strokeStyle = '#D1D5DB';
   ctx.lineWidth = Math.max(1, Math.round(width / 350));
   ctx.beginPath();
@@ -140,7 +130,6 @@ function drawDopFooter(
   ctx.lineTo(width, footerY);
   ctx.stroke();
 
-  // 3. Draw text in clean bold sans-serif
   ctx.fillStyle = '#000000';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -161,12 +150,10 @@ function drawDopFooter(
 }
 
 /**
- * Appends standard, 100% compliant JPEG COM (Comment) segments to reach target minimum size.
- * Solves portal rejections for small signatures (e.g. Banking portal rejecting 4KB signatures).
+ * Appends standard JPEG COM (Comment) segments to reach target minimum size.
  */
-function padJpegToTargetBytes(bytes: Uint8Array, targetBytes: number): Uint8Array {
+function padJpegToTargetBytes(bytes: Uint8Array<ArrayBuffer>, targetBytes: number): Uint8Array<ArrayBuffer> {
   if (bytes.length >= targetBytes || bytes.length < 4) return bytes;
-  // Verify standard JPEG SOI marker (0xFF, 0xD8)
   if (bytes[0] !== 0xFF || bytes[1] !== 0xD8) return bytes;
 
   let remaining = targetBytes - bytes.length;
@@ -177,14 +164,13 @@ function padJpegToTargetBytes(bytes: Uint8Array, targetBytes: number): Uint8Arra
     const segLen = chunkLen + 2;
     const header = new Uint8Array([0xFF, 0xFE, (segLen >> 8) & 0xFF, segLen & 0xFF]);
     const payload = new Uint8Array(chunkLen);
-    payload.fill(0x20); // standard space padding
+    payload.fill(0x20);
     segments.push(header, payload);
-    remaining -= (4 + chunkLen);
+    remaining -= 4 + chunkLen;
   }
 
   segments.push(bytes.subarray(2));
 
-  // Assemble concatenated Uint8Array
   const totalLength = segments.reduce((sum, seg) => sum + seg.length, 0);
   const result = new Uint8Array(totalLength);
   let offset = 0;
@@ -193,6 +179,48 @@ function padJpegToTargetBytes(bytes: Uint8Array, targetBytes: number): Uint8Arra
     offset += seg.length;
   }
   return result;
+}
+
+function encodeCanvasToJpeg(canvasEl: HTMLCanvasElement, quality: number): Promise<Blob> {
+  return new Promise((resolve) => {
+    canvasEl.toBlob(
+      (b) => resolve(b || new Blob([], { type: 'image/jpeg' })),
+      'image/jpeg',
+      quality
+    );
+  });
+}
+
+async function binarySearchJpegBlob(
+  canvasEl: HTMLCanvasElement,
+  minBytes: number,
+  maxBytes: number,
+  idealBytes: number
+): Promise<Blob | null> {
+  let lowQuality = 0.08;
+  let highQuality = 0.98;
+  let bestBlob: Blob | null = null;
+
+  for (let i = 0; i < 8; i++) {
+    const midQuality = (lowQuality + highQuality) / 2;
+    const blob = await encodeCanvasToJpeg(canvasEl, midQuality);
+
+    if (blob.size >= minBytes && blob.size <= maxBytes) {
+      bestBlob = blob;
+      if (Math.abs(blob.size - idealBytes) < 2048) break;
+      if (blob.size < idealBytes) {
+        lowQuality = midQuality;
+      } else {
+        highQuality = midQuality;
+      }
+    } else if (blob.size > maxBytes) {
+      highQuality = midQuality;
+    } else {
+      lowQuality = midQuality;
+    }
+  }
+
+  return bestBlob;
 }
 
 /**
@@ -218,41 +246,55 @@ export async function processImage(options: ProcessImageOptions): Promise<Proces
 
   const img = await loadImageFromFile(file);
 
-  const canvas = document.createElement('canvas');
-  canvas.width = targetWidth;
-  canvas.height = targetHeight;
-  const ctx = canvas.getContext('2d', { willReadFrequently: true });
-  if (!ctx) throw new Error('Could not initialize canvas context.');
+  // Guard bounds cleanly so empty inputs or swapped min/max never break canvas or sizing
+  const safeMinKb = Math.max(1, Math.min(Number(minKb) || 1, Number(maxKb) || 50));
+  const safeMaxKb = Math.max(safeMinKb, Number(maxKb) || safeMinKb);
 
-  // Fill canvas with pure white background (prevents black background bug from transparent PNGs)
-  ctx.fillStyle = '#FFFFFF';
-  ctx.fillRect(0, 0, targetWidth, targetHeight);
+  let outWidth = Math.max(50, Math.min(3000, Math.round(Number(targetWidth) || 350)));
+  let outHeight = Math.max(50, Math.min(3000, Math.round(Number(targetHeight) || 450)));
 
-  // If DOP is requested in photo mode, reserve 18% at the bottom so the photo itself is not occluded
-  const footerHeight = (mode === 'photo' && addDop) ? Math.round(targetHeight * 0.18) : 0;
-  const visiblePhotoHeight = targetHeight - footerHeight;
-
-  // Compute orientation & dimensions
+  // Compute rotated source orientation
   const isSideways = rotation === 90 || rotation === 270;
   const effectiveWidth = isSideways ? img.naturalHeight : img.naturalWidth;
   const effectiveHeight = isSideways ? img.naturalWidth : img.naturalHeight;
 
-  // Scale with cover crop + optional user zoom
-  const baseScale = Math.max(targetWidth / effectiveWidth, visiblePhotoHeight / effectiveHeight);
+  // For uploaded landscape certificates/documents, adapt portrait page to landscape automatically
+  if (mode === 'document' && effectiveWidth > effectiveHeight && outWidth < outHeight) {
+    [outWidth, outHeight] = [outHeight, outWidth];
+  }
+
+  let canvas = document.createElement('canvas');
+  canvas.width = outWidth;
+  canvas.height = outHeight;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  if (!ctx) throw new Error('Could not initialize canvas context.');
+
+  // Fill with pure white (prevents black background bug from transparent PNGs)
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(0, 0, outWidth, outHeight);
+
+  const footerHeight = mode === 'photo' && addDop ? Math.round(outHeight * 0.18) : 0;
+  const visiblePhotoHeight = outHeight - footerHeight;
+
+  // Passport photos fill the frame edge-to-edge (cover); documents, signatures & thumbs fit fully inside (contain)
+  // so important certificate text, marks, seals, and outer signature strokes are never silently cut off.
+  const baseScale =
+    mode === 'photo'
+      ? Math.max(outWidth / effectiveWidth, visiblePhotoHeight / effectiveHeight)
+      : Math.min(outWidth / effectiveWidth, visiblePhotoHeight / effectiveHeight);
+
   const currentZoom = Math.max(0.5, Math.min(3.0, zoom));
   const finalScale = baseScale * currentZoom;
 
   const scaledDrawWidth = img.naturalWidth * finalScale;
   const scaledDrawHeight = img.naturalHeight * finalScale;
 
-  // Center within the visible photo region + optional user pan
-  const centerX = targetWidth / 2 + panX;
+  const centerX = outWidth / 2 + panX;
   const centerY = visiblePhotoHeight / 2 + panY;
 
   ctx.save();
-  // Clip to visible photo area to ensure nothing bleeds into the DOP footer
   ctx.beginPath();
-  ctx.rect(0, 0, targetWidth, visiblePhotoHeight);
+  ctx.rect(0, 0, outWidth, visiblePhotoHeight);
   ctx.clip();
 
   ctx.translate(centerX, centerY);
@@ -262,75 +304,69 @@ export async function processImage(options: ProcessImageOptions): Promise<Proces
   ctx.drawImage(img, -scaledDrawWidth / 2, -scaledDrawHeight / 2, scaledDrawWidth, scaledDrawHeight);
   ctx.restore();
 
-  // Apply signature/thumb enhancement if requested
-  if ((mode === 'signature' || mode === 'thumb') && cleanSignatureBackground) {
-    applySignatureAdaptiveThreshold(ctx, targetWidth, targetHeight);
+  // Apply adaptive ink/paper enhancement in signature, thumb, or opted-in document mode
+  if ((mode === 'signature' || mode === 'thumb' || mode === 'document') && cleanSignatureBackground) {
+    applySignatureAdaptiveThreshold(ctx, outWidth, outHeight);
   }
 
-  // Draw Name & Date of Photo (DOP) banner if enabled
+  // Draw Name & Date of Photo (DOP) strip when enabled
   if (mode === 'photo' && addDop) {
-    drawDopFooter(ctx, targetWidth, targetHeight, footerHeight, candidateName, photoDate);
+    drawDopFooter(ctx, outWidth, outHeight, footerHeight, candidateName, photoDate);
   }
 
-  // Target KB Binary Search Compression
-  const minBytes = minKb * 1024;
-  const maxBytes = maxKb * 1024;
-  const idealTargetBytes = ((minKb + maxKb * 2) / 3) * 1024;
+  // Reserve ~800 bytes in document mode so PDF container overhead stays strictly within [minKb, maxKb]
+  const pdfOverhead = mode === 'document' ? 800 : 0;
+  const minBytes = safeMinKb * 1024;
+  const maxBytes = safeMaxKb * 1024;
+  const effectiveMaxJpegBytes = Math.max(minBytes, maxBytes - pdfOverhead);
+  const idealTargetBytes = Math.min(effectiveMaxJpegBytes, ((safeMinKb + safeMaxKb * 2) / 3) * 1024);
 
-  let lowQuality = 0.05;
-  let highQuality = 0.98;
-  let bestBlob: Blob | null = null;
+  let bestBlob = await binarySearchJpegBlob(canvas, minBytes, effectiveMaxJpegBytes, idealTargetBytes);
 
-  const getBlob = (quality: number): Promise<Blob> => {
-    return new Promise((resolve) => {
-      canvas.toBlob((b) => resolve(b || new Blob([], { type: 'image/jpeg' })), 'image/jpeg', quality);
-    });
-  };
-
-  // Perform binary search iterations
-  for (let i = 0; i < 8; i++) {
-    const midQuality = (lowQuality + highQuality) / 2;
-    const blob = await getBlob(midQuality);
-
-    if (blob.size >= minBytes && blob.size <= maxBytes) {
-      bestBlob = blob;
-      // Close to ideal target? Break early
-      if (Math.abs(blob.size - idealTargetBytes) < 2048) break;
-      if (blob.size < idealTargetBytes) {
-        lowQuality = midQuality;
-      } else {
-        highQuality = midQuality;
-      }
-    } else if (blob.size > maxBytes) {
-      highQuality = midQuality;
-    } else {
-      lowQuality = midQuality;
-    }
-  }
-
-  // Fallback if not inside target window
   if (!bestBlob) {
-    bestBlob = await getBlob(lowQuality);
-    if (bestBlob.size > maxBytes) {
-      bestBlob = await getBlob(0.05);
-    }
+    bestBlob = await encodeCanvasToJpeg(canvas, 0.08);
   }
 
-  // If bestBlob is still below minBytes (common for signatures or small icons),
-  // pad it with valid standard JPEG COM metadata to land comfortably within [minKb, maxKb]!
+  // If even low quality exceeds effectiveMaxJpegBytes, gracefully downscale canvas dimensions
+  // rather than returning a broken oversized file or unreadable 5% JPEG blocks
+  for (let step = 0; step < 4 && bestBlob.size > effectiveMaxJpegBytes; step++) {
+    const nextW = Math.max(180, Math.round(canvas.width * 0.84));
+    const nextH = Math.max(180, Math.round(canvas.height * 0.84));
+    if (nextW === canvas.width && nextH === canvas.height) break;
+
+    const scaledCanvas = document.createElement('canvas');
+    scaledCanvas.width = nextW;
+    scaledCanvas.height = nextH;
+    const scaledCtx = scaledCanvas.getContext('2d');
+    if (!scaledCtx) break;
+
+    scaledCtx.fillStyle = '#FFFFFF';
+    scaledCtx.fillRect(0, 0, nextW, nextH);
+    scaledCtx.drawImage(canvas, 0, 0, nextW, nextH);
+
+    canvas = scaledCanvas;
+    outWidth = nextW;
+    outHeight = nextH;
+
+    const downscaledBest = await binarySearchJpegBlob(canvas, minBytes, effectiveMaxJpegBytes, idealTargetBytes);
+    bestBlob = downscaledBest || (await encodeCanvasToJpeg(canvas, 0.08));
+  }
+
+  // Pad under-sized files with standard JPEG COM segments so strict minKB portals accept them
   if (bestBlob.size < minBytes) {
     const arrayBuffer = await bestBlob.arrayBuffer();
     const bytes = new Uint8Array(arrayBuffer);
-    const targetPaddedBytes = Math.round(idealTargetBytes);
-    const padded = padJpegToTargetBytes(bytes, targetPaddedBytes);
+    const padded = padJpegToTargetBytes(bytes, Math.round(idealTargetBytes));
     bestBlob = new Blob([padded], { type: 'image/jpeg' });
   }
 
-  // If document mode, wrap compressed JPEG into a valid PDF 1.4 document!
+  const jpegPreviewUrl = URL.createObjectURL(bestBlob);
+
+  // Wrap into PDF 1.4 in document mode while preserving the JPEG URL for <img> live preview
   if (mode === 'document') {
     const arrayBuffer = await bestBlob.arrayBuffer();
     const jpegBytes = new Uint8Array(arrayBuffer);
-    const pdfBytes = createPdfFromJpeg(jpegBytes, targetWidth, targetHeight);
+    const pdfBytes = createPdfFromJpeg(jpegBytes, outWidth, outHeight);
     const pdfBlob = new Blob([pdfBytes], { type: 'application/pdf' });
     const pdfSizeKb = Math.round((pdfBlob.size / 1024) * 10) / 10;
     const isPdfValid = pdfBlob.size >= minBytes && pdfBlob.size <= maxBytes;
@@ -339,8 +375,9 @@ export async function processImage(options: ProcessImageOptions): Promise<Proces
     return {
       blob: pdfBlob,
       dataUrl: pdfDataUrl,
-      width: targetWidth,
-      height: targetHeight,
+      previewUrl: jpegPreviewUrl,
+      width: outWidth,
+      height: outHeight,
       sizeBytes: pdfBlob.size,
       sizeKb: pdfSizeKb,
       isValid: isPdfValid,
@@ -350,13 +387,13 @@ export async function processImage(options: ProcessImageOptions): Promise<Proces
 
   const finalSizeKb = Math.round((bestBlob.size / 1024) * 10) / 10;
   const isValid = bestBlob.size >= minBytes && bestBlob.size <= maxBytes;
-  const dataUrl = URL.createObjectURL(bestBlob);
 
   return {
     blob: bestBlob,
-    dataUrl,
-    width: targetWidth,
-    height: targetHeight,
+    dataUrl: jpegPreviewUrl,
+    previewUrl: jpegPreviewUrl,
+    width: outWidth,
+    height: outHeight,
     sizeBytes: bestBlob.size,
     sizeKb: finalSizeKb,
     isValid,

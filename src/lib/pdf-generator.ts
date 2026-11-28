@@ -8,7 +8,7 @@ export function createPdfFromJpeg(
   jpegBytes: Uint8Array,
   imgWidth: number,
   imgHeight: number
-): Uint8Array {
+): Uint8Array<ArrayBuffer> {
   // Standard A4 width in PostScript points (72 points/inch) = 595.28 pt
   const ptWidth = 595.28;
   const ptHeight = Math.max(100, Math.round(ptWidth * (imgHeight / imgWidth)));

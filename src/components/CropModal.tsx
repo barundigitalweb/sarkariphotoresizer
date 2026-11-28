@@ -102,12 +102,45 @@ export default function CropModal({
     initializeCrop(rect.width, rect.height);
   };
 
-  // Re-adjust crop when aspectLock changes
+  // Keep displayed image dimensions synchronized on screen resize / orientation flip
+  useEffect(() => {
+    const imgEl = imgRef.current;
+    if (!imgEl || !isOpen) return;
+
+    const updateBounds = () => {
+      const rect = imgEl.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+
+      setImgDimensions((prev) => {
+        if (prev.width > 0 && prev.height > 0 && (Math.abs(prev.width - rect.width) > 1 || Math.abs(prev.height - rect.height) > 1)) {
+          const sx = rect.width / prev.width;
+          const sy = rect.height / prev.height;
+          setCrop((c) => ({
+            x: Math.round(c.x * sx),
+            y: Math.round(c.y * sy),
+            width: Math.max(40, Math.round(c.width * sx)),
+            height: Math.max(40, Math.round(c.height * sy))
+          }));
+        }
+        return { width: rect.width, height: rect.height };
+      });
+    };
+
+    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(updateBounds) : null;
+    observer?.observe(imgEl);
+    window.addEventListener('resize', updateBounds);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', updateBounds);
+    };
+  }, [isOpen, imageSrc]);
+
+  // Re-adjust crop when aspectLock or target dimensions change
   useEffect(() => {
     if (imgDimensions.width > 0 && imgDimensions.height > 0) {
       initializeCrop(imgDimensions.width, imgDimensions.height);
     }
-  }, [aspectLock]);
+  }, [aspectLock, targetWidth, targetHeight]);
 
   // Pointer drag event handlers
   const handlePointerDown = (e: React.PointerEvent, handle: DragHandle) => {
@@ -381,27 +414,35 @@ export default function CropModal({
                       </div>
                     )}
 
-                    {/* Corner Handles */}
+                    {/* Corner Handles with larger mobile touch hitboxes */}
                     {/* Top-Left */}
                     <div
                       onPointerDown={(e) => handlePointerDown(e, 'nw')}
-                      className="absolute -top-2.5 -left-2.5 w-5 h-5 bg-white border-2 border-blue-600 rounded-full shadow-md cursor-nwse-resize hover:scale-125 transition-transform"
-                    />
+                      className="absolute -top-4 -left-4 w-8 h-8 flex items-center justify-center cursor-nwse-resize touch-none"
+                    >
+                      <span className="w-4 h-4 bg-white border-2 border-blue-600 rounded-full shadow-md" />
+                    </div>
                     {/* Top-Right */}
                     <div
                       onPointerDown={(e) => handlePointerDown(e, 'ne')}
-                      className="absolute -top-2.5 -right-2.5 w-5 h-5 bg-white border-2 border-blue-600 rounded-full shadow-md cursor-nesw-resize hover:scale-125 transition-transform"
-                    />
+                      className="absolute -top-4 -right-4 w-8 h-8 flex items-center justify-center cursor-nesw-resize touch-none"
+                    >
+                      <span className="w-4 h-4 bg-white border-2 border-blue-600 rounded-full shadow-md" />
+                    </div>
                     {/* Bottom-Left */}
                     <div
                       onPointerDown={(e) => handlePointerDown(e, 'sw')}
-                      className="absolute -bottom-2.5 -left-2.5 w-5 h-5 bg-white border-2 border-blue-600 rounded-full shadow-md cursor-nesw-resize hover:scale-125 transition-transform"
-                    />
+                      className="absolute -bottom-4 -left-4 w-8 h-8 flex items-center justify-center cursor-nesw-resize touch-none"
+                    >
+                      <span className="w-4 h-4 bg-white border-2 border-blue-600 rounded-full shadow-md" />
+                    </div>
                     {/* Bottom-Right */}
                     <div
                       onPointerDown={(e) => handlePointerDown(e, 'se')}
-                      className="absolute -bottom-2.5 -right-2.5 w-5 h-5 bg-white border-2 border-blue-600 rounded-full shadow-md cursor-nwse-resize hover:scale-125 transition-transform"
-                    />
+                      className="absolute -bottom-4 -right-4 w-8 h-8 flex items-center justify-center cursor-nwse-resize touch-none"
+                    >
+                      <span className="w-4 h-4 bg-white border-2 border-blue-600 rounded-full shadow-md" />
+                    </div>
                   </div>
                 </>
               )}

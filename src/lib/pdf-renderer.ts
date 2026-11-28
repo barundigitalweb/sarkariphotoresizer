@@ -4,6 +4,11 @@
  * Renders page 1 at high resolution (up to 300 DPI) into a JPEG File.
  */
 
+export interface PdfRenderResult {
+  file: File;
+  numPages: number;
+}
+
 let pdfjsPromise: Promise<any> | null = null;
 
 function loadPdfJs(): Promise<any> {
@@ -11,7 +16,6 @@ function loadPdfJs(): Promise<any> {
     return Promise.reject(new Error('PDF rendering is only supported in browser environments.'));
   }
 
-  // Already loaded in window
   if ((window as any).pdfjsLib) {
     return Promise.resolve((window as any).pdfjsLib);
   }
@@ -28,12 +32,13 @@ function loadPdfJs(): Promise<any> {
             'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
           resolve(lib);
         } else {
-          reject(new Error('PDF.js library failed to initialize.'));
+          pdfjsPromise = null;
+          reject(new Error('PDF engine failed to initialize. Please try uploading a JPG or PNG image instead.'));
         }
       };
       script.onerror = () => {
         pdfjsPromise = null;
-        reject(new Error('Failed to load PDF engine. Please check your internet connection.'));
+        reject(new Error('Could not load PDF reader (check internet connection), or upload a mobile photo (JPG/PNG) directly.'));
       };
       document.head.appendChild(script);
     });
@@ -45,23 +50,33 @@ function loadPdfJs(): Promise<any> {
 /**
  * Converts the first page of an uploaded PDF File into a high-quality JPEG File
  */
-export async function convertPdfPageToImageFile(pdfFile: File): Promise<File> {
+export async function convertPdfPageToImageFile(pdfFile: File): Promise<PdfRenderResult> {
   const pdfjsLib = await loadPdfJs();
   const arrayBuffer = await pdfFile.arrayBuffer();
-  const loadingTask = pdfjsLib.getDocument({ data: arrayBuffer });
-  const pdf = await loadingTask.promise;
 
-  if (pdf.numPages < 1) {
+  let pdf: any;
+  try {
+    const loadingTask = pdfjsLib.getDocument({ data: arrayBuffer });
+    pdf = await loadingTask.promise;
+  } catch (err: any) {
+    if (err?.name === 'PasswordException') {
+      throw new Error(
+        'This PDF is password-protected (e.g. e-Aadhaar / DigiLocker). Please unlock/print-to-PDF without a password or upload a clear photo/screenshot.'
+      );
+    }
+    throw new Error('Could not read this PDF file. Please verify the PDF is valid or upload a JPG/PNG image.');
+  }
+
+  if (!pdf || pdf.numPages < 1) {
     throw new Error('The selected PDF file has no pages.');
   }
 
   const page = await pdf.getPage(1);
 
-  // Render at sharp 2.0x to 3.0x scale (targeting ~2000-2400px longest dimension)
+  // Render at crisp scale targeting ~2400px longest dimension
   const baseViewport = page.getViewport({ scale: 1.0 });
   const maxDim = Math.max(baseViewport.width, baseViewport.height);
-  const targetLongDim = 2400;
-  const scale = Math.max(1.8, Math.min(3.2, targetLongDim / (maxDim || 800)));
+  const scale = Math.max(1.8, Math.min(3.2, 2400 / (maxDim || 800)));
   const viewport = page.getViewport({ scale });
 
   const canvas = document.createElement('canvas');
@@ -72,20 +87,19 @@ export async function convertPdfPageToImageFile(pdfFile: File): Promise<File> {
     throw new Error('Failed to create canvas context for PDF rendering.');
   }
 
-  // Draw pure white background in case PDF has transparent elements
   ctx.fillStyle = '#FFFFFF';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
   await page.render({
     canvasContext: ctx,
-    viewport: viewport
+    viewport
   }).promise;
 
   const blob = await new Promise<Blob>((resolve, reject) => {
     canvas.toBlob(
       (b) => {
         if (b) resolve(b);
-        else reject(new Error('Failed to generate image from PDF page.'));
+        else reject(new Error('Failed to render image from PDF page.'));
       },
       'image/jpeg',
       0.95
@@ -93,5 +107,8 @@ export async function convertPdfPageToImageFile(pdfFile: File): Promise<File> {
   });
 
   const baseName = pdfFile.name.replace(/\.[^/.]+$/, '');
-  return new File([blob], `${baseName}_converted.jpg`, { type: 'image/jpeg' });
+  return {
+    file: new File([blob], `${baseName}_converted.jpg`, { type: 'image/jpeg' }),
+    numPages: pdf.numPages
+  };
 }
